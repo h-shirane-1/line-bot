@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINE Claude Bot セットアップガイド</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif; background: #f0f4f8; color: #2d3748; line-height: 1.7; }
+  .hero { background: linear-gradient(135deg, #00b900 0%, #00d900 100%); color: white; padding: 48px 32px; text-align: center; }
+  .hero h1 { font-size: 2em; margin-bottom: 12px; }
+  .hero p { font-size: 1.1em; opacity: 0.92; }
+  .container { max-width: 860px; margin: 0 auto; padding: 32px 24px; }
+  .overview { background: white; border-radius: 16px; padding: 28px; margin-bottom: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+  .overview h2 { color: #00b900; margin-bottom: 16px; font-size: 1.3em; }
+  .flow { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+  .flow-item { background: #f0fdf0; border: 2px solid #00b900; border-radius: 10px; padding: 10px 16px; font-size: 0.9em; text-align: center; flex: 1; min-width: 120px; }
+  .flow-arrow { display: flex; align-items: center; color: #00b900; font-size: 1.4em; }
+  .step-card { background: white; border-radius: 16px; padding: 28px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); border-left: 5px solid #00b900; }
+  .step-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .step-num { background: #00b900; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1em; flex-shrink: 0; }
+  .step-title { font-size: 1.2em; font-weight: bold; color: #1a202c; }
+  .step-title span { font-size: 0.75em; background: #e6ffe6; color: #00b900; padding: 2px 8px; border-radius: 12px; margin-left: 8px; vertical-align: middle; }
+  .substep { background: #f8fff8; border-radius: 10px; padding: 14px 18px; margin: 10px 0; border: 1px solid #d1fad1; }
+  .substep b { color: #00a000; }
+  code { background: #1a202c; color: #68d391; padding: 12px 16px; border-radius: 8px; display: block; font-family: 'Courier New', monospace; font-size: 0.9em; margin: 10px 0; white-space: pre-wrap; word-break: break-all; }
+  .inline-code { background: #f0fdf0; color: #276749; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
+  .warning { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 14px 18px; margin: 10px 0; }
+  .warning::before { content: "⚠️ "; }
+  .tip { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; margin: 10px 0; }
+  .tip::before { content: "💡 "; }
+  .success { background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 14px 18px; margin: 10px 0; }
+  .success::before { content: "✅ "; }
+  img-placeholder { display: block; background: #e2e8f0; border-radius: 8px; height: 60px; margin: 8px 0; text-align: center; line-height: 60px; color: #718096; font-size: 0.85em; }
+  .cost-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  .cost-table th { background: #f0fdf0; padding: 10px; text-align: left; border: 1px solid #d1fad1; }
+  .cost-table td { padding: 10px; border: 1px solid #e2e8f0; }
+  a { color: #00b900; }
+  .final { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-radius: 16px; padding: 28px; text-align: center; border: 2px solid #86efac; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>📱 LINE × Claude Bot セットアップガイド</h1>
+  <p>hiroさん・奥さん・Claude の3者グループを作る方法</p>
+</div>
+
+<div class="container">
+
+  <!-- 全体の仕組み -->
+  <div class="overview">
+    <h2>🗺️ 全体の仕組み</h2>
+    <div class="flow">
+      <div class="flow-item">📱<br>hiroさん or 奥さんがLINEでメッセージ送信</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">🌐<br>LINEサーバーがあなたのPCにWebhook送信</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">🤖<br>Claudeが返答を生成</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-item">📱<br>LINEグループに返信</div>
+    </div>
+    <div class="tip">必要なもの: <strong>LINE Developers アカウント</strong>（無料）、<strong>Anthropic APIキー</strong>（従量課金）、<strong>ngrok</strong>（無料）、<strong>Python</strong>（無料）</div>
+  </div>
+
+  <!-- STEP 1: Python インストール -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Python をインストールする<span>パソコン作業</span></div>
+    </div>
+    <div class="substep">
+      <b>① Python公式サイトにアクセス</b><br>
+      ブラウザで <a href="https://www.python.org/downloads/" target="_blank">https://www.python.org/downloads/</a> を開く
+    </div>
+    <div class="substep">
+      <b>② 最新版をダウンロード・インストール</b><br>
+      黄色い "Download Python 3.xx" ボタンをクリックしてインストーラーを実行<br>
+      ⚠️ インストール画面で <strong>「Add Python to PATH」に必ずチェックを入れる</strong>（最重要！）
+    </div>
+    <div class="substep">
+      <b>③ インストール確認</b><br>
+      スタートメニューで「cmd」と検索 → コマンドプロンプトを開いて以下を入力:
+      <code>python --version</code>
+      <span style="color:#4ade80">Python 3.xx.x</span> と表示されれば成功です
+    </div>
+  </div>
+
+  <!-- STEP 2: ライブラリのインストール -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">必要なライブラリをインストールする<span>コマンド作業</span></div>
+    </div>
+    <div class="substep">
+      コマンドプロンプトで以下を貼り付けて Enter:
+      <code>pip install flask line-bot-sdk anthropic</code>
+      しばらく待って完了したらOKです（数分かかる場合あり）
+    </div>
+  </div>
+
+  <!-- STEP 3: ngrok インストール -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">ngrok をインストールする<span>外部公開ツール</span></div>
+    </div>
+    <div class="tip">ngrok はあなたのPCをインターネットに一時的に公開するツールです。LINEのサーバーからメッセージを受け取るために必要です。</div>
+    <div class="substep">
+      <b>① ngrok公式サイトにアクセス</b><br>
+      <a href="https://ngrok.com" target="_blank">https://ngrok.com</a> → 無料アカウントを作成
+    </div>
+    <div class="substep">
+      <b>② ngrokをダウンロード・インストール</b><br>
+      サイトの指示に従って Windows 版をダウンロードし、インストールする
+    </div>
+    <div class="substep">
+      <b>③ 認証する</b><br>
+      ngrokサイトのダッシュボードに表示される「Your Authtoken」をコピーして:
+      <code>ngrok config add-authtoken ここに自分のトークンを貼り付ける</code>
+    </div>
+    <div class="substep">
+      <b>④ ngrokを起動してURLを取得</b><br>
+      <strong>コマンドプロンプトを新しく1つ開いて</strong>（既存は閉じずに）以下を実行:
+      <code>ngrok http 8000</code>
+      表示される <span class="inline-code">https://xxxx-xxx-xxx.ngrok-free.app</span> のようなURLをメモしておく<br>
+      ⚠️ このウィンドウは使用中ずっと開いたままにしてください
+    </div>
+  </div>
+
+  <!-- STEP 4: LINE Developers -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">LINE Developers でボットを作成する<span>LINE設定</span></div>
+    </div>
+    <div class="substep">
+      <b>① LINE Developersにアクセス</b><br>
+      <a href="https://developers.line.biz/ja/" target="_blank">https://developers.line.biz/ja/</a> → LINEアカウントでログイン
+    </div>
+    <div class="substep">
+      <b>② Providerを作成</b><br>
+      「Providerを作成」→ 名前（例: 「hirobot」）を入力 → 作成
+    </div>
+    <div class="substep">
+      <b>③ Messaging APIチャネルを作成</b><br>
+      「チャネルを作成」→「Messaging API」を選択<br>
+      ・チャネルの種類: Messaging API<br>
+      ・チャネル名: 好きな名前（例: Claude-bot）<br>
+      ・チャネル説明: 適当に入力<br>
+      ・大業種・小業種: 「個人」など<br>
+      → 作成ボタンをクリック
+    </div>
+    <div class="substep">
+      <b>④ Channel Secret を取得</b><br>
+      作成したチャネルの「基本設定」タブ → 「Channel secret」の値をコピーしてメモ
+    </div>
+    <div class="substep">
+      <b>⑤ Channel Access Token を取得</b><br>
+      「Messaging API設定」タブ → 下の方にある「チャネルアクセストークン（長期）」→「発行」→ 値をコピーしてメモ
+    </div>
+    <div class="substep">
+      <b>⑥ Webhookを設定</b><br>
+      「Messaging API設定」タブ → 「Webhook URL」に以下を入力:<br>
+      <code>https://xxxx-xxx-xxx.ngrok-free.app/webhook</code>
+      （ngrokのURLの末尾に <strong>/webhook</strong> を付ける）<br>
+      → 「更新」→「検証」ボタンで <strong>Success</strong> と出ればOK<br>
+      → 「Webhookの利用」をONにする
+    </div>
+    <div class="substep">
+      <b>⑦ 応答メッセージをOFF</b><br>
+      「Messaging API設定」タブ → 「LINE公式アカウント機能」→「応答メッセージ」→「編集」<br>
+      → 「応答メッセージ」をOFF、「Webhook」をONにする
+    </div>
+    <div class="substep">
+      <b>⑧ グループへの参加を許可</b><br>
+      「Messaging API設定」タブ → 「グループ・複数人チャットへの参加を許可する」を ON
+    </div>
+  </div>
+
+  <!-- STEP 5: Anthropic API -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Anthropic API キーを取得する<span>Claude設定</span></div>
+    </div>
+    <div class="substep">
+      <b>① Anthropic コンソールにアクセス</b><br>
+      <a href="https://console.anthropic.com" target="_blank">https://console.anthropic.com</a> → アカウント作成またはログイン
+    </div>
+    <div class="substep">
+      <b>② APIキーを作成</b><br>
+      「API Keys」→「Create Key」→ 名前を入力（例: line-bot）→ キーをコピーしてメモ<br>
+      ⚠️ このキーは一度しか表示されないので必ず保存してください
+    </div>
+    <div class="substep">
+      <b>③ クレジットを追加</b><br>
+      「Billing」→「Add credit」で最初は $5（約750円）分追加すれば数ヶ月は使えます
+    </div>
+    <div class="tip">料金の目安: メッセージ1回あたり約0.3〜1円程度。家族グループでの普段使いなら月数百円以内に収まることがほとんどです。</div>
+  </div>
+
+  <!-- STEP 6: 設定ファイルを編集 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">line_bot.py にキーを入力する<span>ファイル編集</span></div>
+    </div>
+    <div class="substep">
+      <b>① line_bot.py をメモ帳で開く</b><br>
+      ファイルを右クリック → 「プログラムから開く」→「メモ帳」
+    </div>
+    <div class="substep">
+      <b>② 3行を編集する</b><br>
+      以下の3行を見つけて、それぞれメモしたキーに書き換える:
+      <code>LINE_CHANNEL_SECRET      = "ここにLINE Channel Secretを貼り付ける"
+LINE_CHANNEL_ACCESS_TOKEN = "ここにLINE Channel Access Tokenを貼り付ける"
+ANTHROPIC_API_KEY         = "ここにAnthropic APIキーを貼り付ける"</code>
+      → 上書き保存（Ctrl + S）
+    </div>
+    <div class="warning">キーは他人に見せないよう注意してください。クレジットカード番号と同様に扱ってください。</div>
+  </div>
+
+  <!-- STEP 7: ボットを起動 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">ボットを起動する</div>
+    </div>
+    <div class="substep">
+      <b>start_bot.bat をダブルクリック</b>して起動<br>
+      黒いウィンドウに <span style="color:#4ade80">「LINE Bot サーバーを起動します（ポート: 8000）」</span> と表示されれば起動完了<br>
+      ⚠️ このウィンドウも閉じないでください（ngrokウィンドウ + botウィンドウの2つが開いた状態をキープ）
+    </div>
+    <div class="success">LINE Developers の「検証」ボタンで Success が出れば完璧です！</div>
+  </div>
+
+  <!-- STEP 8: グループに追加 -->
+  <div class="step-card">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">LINEグループにボットを追加する<span>LINE操作</span></div>
+    </div>
+    <div class="substep">
+      <b>① ボットのQRコードを取得</b><br>
+      LINE Developers →「Messaging API設定」タブ → 「QRコード」を表示
+    </div>
+    <div class="substep">
+      <b>② スマホでQRコードを読み取って友だち追加</b><br>
+      hiroさんのLINEでQRコードを読み取る → 友だち追加
+    </div>
+    <div class="substep">
+      <b>③ グループを作成 or 既存グループに招待</b><br>
+      LINEで新しいグループを作成（hiroさん・奥さん）→ そのグループにボットを招待<br>
+      または既存のグループの設定 →「メンバーを招待」→ ボットを選択
+    </div>
+    <div class="success">グループに「はじめまして」などとメッセージを送って、Claudeが返信してくれれば完成！🎉</div>
+  </div>
+
+  <!-- トラブルシューティング -->
+  <div class="step-card" style="border-left-color: #f59e0b;">
+    <div class="step-header">
+      <div class="step-num" style="background:#f59e0b;">?</div>
+      <div class="step-title">うまくいかないときは</div>
+    </div>
+    <div class="substep">
+      <b>返信が来ない場合</b><br>
+      ① ngrokウィンドウが開いているか確認<br>
+      ② start_bot.batウィンドウが開いているか確認<br>
+      ③ Webhook URLが正しく設定されているか確認（末尾に /webhook が必要）<br>
+      ④ 「Webhookの利用」がONになっているか確認
+    </div>
+    <div class="substep">
+      <b>PCを再起動した場合</b><br>
+      ngrokを再起動するとURLが変わるので、LINE DevelopersのWebhook URLも更新が必要です。
+      毎回同じURLにしたい場合はngrokの有料プランが必要です。
+    </div>
+    <div class="substep">
+      <b>エラーメッセージが出る場合</b><br>
+      エラーの内容をコピーしてClaudeに貼り付けると解決方法を教えます！
+    </div>
+  </div>
+
+  <!-- コスト表 -->
+  <div class="overview">
+    <h2>💰 料金の目安（月額）</h2>
+    <table class="cost-table">
+      <tr><th>サービス</th><th>料金</th><th>備考</th></tr>
+      <tr><td>LINE Messaging API</td><td>無料</td><td>月200通まで無料（家族グループなら十分）</td></tr>
+      <tr><td>ngrok</td><td>無料</td><td>無料プランは再起動のたびURLが変わる</td></tr>
+      <tr><td>Anthropic API</td><td>従量課金</td><td>1回あたり約0.3〜1円、月数百円程度</td></tr>
+    </table>
+  </div>
+
+  <!-- 完成イメージ -->
+  <div class="final">
+    <div style="font-size:2em; margin-bottom:12px;">🎉</div>
+    <h2 style="margin-bottom:12px;">完成！こんなことができます</h2>
+    <p>hiroさんや奥さんがグループでメッセージを送ると<br>
+    Claudeがリアルタイムで返答します。<br><br>
+    料理のレシピを聞いたり、旅行の計画を相談したり、<br>
+    日々のちょっとした疑問を解決したりできます。<br><br>
+    <strong>会話の流れも覚えているので、自然な対話ができます！</strong></p>
+  </div>
+
+</div>
+</body>
+</html>
